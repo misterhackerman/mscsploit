@@ -53,14 +53,13 @@ class Scraper:
 
     def choose_category(self):
         categories = [
-            [1, 'Sha3\'af', 'https://msc-mu.com/level/18'],
-            [2, 'Athar', 'https://msc-mu.com/level/17'],
-            [3, 'Rou7', 'https://msc-mu.com/level/16'],
-            [4, 'Wateen', 'https://msc-mu.com/level/15'],
-            [5, 'Nabed', 'https://msc-mu.com/level/14'],
-            [6, 'Wareed', 'https://msc-mu.com/level/13'],
-            [7, 'Minors', 'https://msc-mu.com/level/10'],
-            [8, 'Majors', 'https://msc-mu.com/level/9']
+            [1, 'Athar', 'https://msc-mu.com/level/16'],
+            [2, 'Rou7', 'https://msc-mu.com/level/15'],
+            [3, 'Wateen', 'https://msc-mu.com/level/14'],
+            [4, 'Nabed', 'https://msc-mu.com/level/13'],
+            [5, 'Wareed', 'https://msc-mu.com/level/12'],
+            [6, 'Minors', 'https://msc-mu.com/level/8'],
+            [7, 'Majors', 'https://msc-mu.com/level/7']
         ]
         if self.args.category:
             category_url = categories[self.args.category - 1][2]
@@ -227,7 +226,7 @@ class Scraper:
                 os.makedirs(full_path, exist_ok=True)
 
             try:
-                with self.session.get(link, headers=HEADERS, stream=True) as r:
+                with self.session.get(link, headers=HEADERS, timeout=5, stream=True) as r:
                     total_size = int(r.headers.get("content-length", 0))
                     with tqdm(total=total_size, unit="B", unit_scale=True,
                              desc=f"{safe_name:14.14}", leave=False, ascii='-#', ncols=86) as file_bar:
@@ -242,6 +241,7 @@ class Scraper:
             except Exception as e:
                 # Using tqdm.write prevents breaking the progress bars
                 tqdm.write(f"Error on {safe_name}: {e}")
+                os.remove(file_location)
 
 
 
@@ -250,7 +250,7 @@ class Scraper:
             tasks = [(path, link, name, folder) for path, link, name in path_link_dict]
 
             # 1. Start executor manually (No 'with' statement)
-            executor = ThreadPoolExecutor(max_workers=5)
+            executor = ThreadPoolExecutor(max_workers=8)
             futures = [executor.submit(self._download_single_file, t) for t in tasks]
 
             try:
@@ -281,6 +281,8 @@ def main():
     course_page = scraper.session.get(download_url, headers=HEADERS)
     print(DECOR + 'Parsing page into a soup...')
     print(DECOR + f"I'll download {EXTENSIONS} files.")
+    # hide cursor:
+    print("\033[?25l", end="")
     soup = BeautifulSoup(course_page.text, 'html.parser')
 
     nav_dict = scraper.create_nav_links_dictionary(soup)
@@ -291,6 +293,8 @@ def main():
     print(DECOR + 'Goodbye!')
     finish = datetime.datetime.now() - start
     print(DECOR + 'Time it took: ' + str(finish))
+    # unhide cursor
+    print("\033[?25h", end="")
     input(DECOR + 'Press enter to \033[31;1mexit')
 
 
@@ -308,4 +312,7 @@ if __name__ == '__main__':
         print('\n' + DECOR + 'KeyboardInterrupt')
         print(DECOR + 'Downloaded ' + str(Scraper.downloaded_count) + ' files.')
         print(DECOR + 'Good bye!')
+        # unhide cursor
+        print("\033[?25h", end="")
+
         quit()
