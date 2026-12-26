@@ -93,3 +93,34 @@ Verified against the live site:
 - `/api/levels/14/courses` returns 15 courses.
 - `/api/courses/68/detail` returns 49 sections, 70 files (all pdfs).
 - Threaded download of 5 sample files succeeded; files landed in correct section subdirectories; counter was accurate.
+
+## Rust desktop port (`./rust-app`)
+
+A native eframe/egui port of the script lives in `./rust-app`. It keeps the download logic in a testable `core` module and drives it from a dark egui window via channels (blocking work runs off the UI thread). The GUI is fully interactive — no CLI flags, no terminal, no text fields for IDs. The user picks a level from a list, then picks a course from a list, then downloads.
+
+Files:
+- `Cargo.toml` — deps: `eframe`, `egui`, `reqwest` (blocking), `serde`, `serde_json`, `clap`, `rfd` (native folder picker).
+- `src/core.rs`: testable core (API client, selection, sanitization, threaded download). Contains 6 unit tests.
+- `src/main.rs`: egui front end — dark visuals by default, interactive level/course lists with compact cards, Arabic-capable font loading (system font fallback), folder picker, download button, live progress, and a scrollable output/error log.
+
+GUI flow:
+1. App starts → fetches levels from `GET /api/levels` → displays level cards.
+2. User clicks a level → fetches courses from `GET /api/levels/{id}/courses` → displays course cards (archived courses greyed out).
+3. User clicks a course → fetches details from `GET /api/courses/{id}/detail` → shows file/section counts, folder picker, Download button.
+4. User clicks Download → threaded download (8 workers) with live progress → files saved under `<folder>/<course>/<section breadcrumb>/`.
+
+Fixes applied:
+- **Arabic text**: `setup_fonts()` loads a system font with Arabic glyphs (Noto Arabic, DejaVu Sans, Liberation Sans, Arial, Tahoma fallbacks) so Arabic level/course names render correctly instead of as tofu boxes.
+- **Compact cards**: Level buttons reduced to `150×48` px, course buttons to `180×44` px, with non-bold text for a cleaner list look.
+
+Commands (run from `./rust-app`):
+```
+cargo check   # type-check (clean)
+cargo test    # run core unit tests (no network, 6 tests pass)
+cargo run     # launch the native window (requires a display)
+```
+
+Notes:
+- Interactive `input()` prompts from the Python script are replaced by GUI lists and a folder picker.
+- The API `name` omits the extension; it is restored from each file's `type` field before saving, matching the fixed Python behavior.
+- `cargo run` opens a native OS window (no Electron/Tauri/webview).
