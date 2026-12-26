@@ -15,7 +15,7 @@ We all know our uni sucks, this could possibly make it https://suckless.org/
 3. Install python requrements.
 `$ pip install -r ./requirements.txt`
 4. Run the script.
-`$ python3 ./mscsploit.py`
+`$ python3 ./main.py`
 
 #### Arch Linux:
 ```sh
@@ -33,7 +33,7 @@ sudo pacman -S python-beautifulsoup4 python-requests python-tqdm python-fake-use
 4. Enter the unzipped folder
 5. Right click there and choose open terminal here
 6. Type this in the terminal `pip install -r ./requirements.txt`
-7. When it's done, double click the mscsploit file.
+7. When it's done, double click `main.py`.
 8. Enjoy!
 9. Consider Switching to linux.
 10. New gui under construction.
